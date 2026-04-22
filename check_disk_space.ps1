@@ -1,13 +1,25 @@
-# Скрипт для підрахунку розміру папок на диску C
+# Скрипт для підрахунку розміру всіх папок і підпапок на диску C
 
 try {
-    Get-ChildItem -LiteralPath 'C:\' -Directory | ForEach-Object {
-        $size = (Get-ChildItem -LiteralPath $_.FullName -Recurse -Force -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
+    # Рекурсивна функція для обчислення розміру папки
+    function Get-FolderSize {
+        param([string]$Path)
+
+        $size = (Get-ChildItem -LiteralPath $Path -Recurse -Force -File -ErrorAction SilentlyContinue | 
+                 Measure-Object Length -Sum).Sum
+
         [PSCustomObject]@{
-            Folder = $_.FullName
+            Folder = $Path
             SizeGB = [math]::Round($size / 1GB, 2)
         }
-    } | Sort-Object -Property SizeGB -Descending | Select-Object -First 10 | Format-Table -AutoSize
+    }
+
+    # Отримуємо всі папки рекурсивно
+    $allFolders = Get-ChildItem -LiteralPath 'C:\' -Directory -Recurse -Force -ErrorAction SilentlyContinue
+
+    $allFolders | ForEach-Object {
+        Get-FolderSize -Path $_.FullName
+    } | Sort-Object -Property SizeGB -Descending | Select-Object -First 20 | Format-Table -AutoSize
 }
 catch {
     Write-Host 'Помилка при підрахунку'
